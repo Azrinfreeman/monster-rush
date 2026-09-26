@@ -1,0 +1,9 @@
+node_modules
+dist
+test-results
+playwright-report
+tmp
+output
+example.mp4
+*.tmp.mjs
+.env*

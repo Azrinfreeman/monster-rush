@@ -1,0 +1,85 @@
+:root {
+  --text-scale: 1;
+  --bg: #120a24;
+  --bg-2: #24163a;
+  --card: #22143a;
+  --card-2: #37225a;
+  --fg: #f4f6ff;
+  --muted: #cbbdf0;
+  --accent: #ff9e2c;
+  --good: #06d6a0;
+  --warn: #ffb703;
+  --bad: #ff6b6b;
+  --primary: #8e44ff;
+  --primary-2: #b58cff;
+  --ink: #0b1b33;
+  --radius: 20px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: calc(16px * var(--text-scale));
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(120% 120% at 50% 0%, #4a1b6b 0%, var(--bg) 62%);
+  color: var(--fg);
+  font-family: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.35;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#app { position: fixed; inset: 0; }
+[hidden] { display: none !important; }
+
+h1, h2, p { margin: 0; }
+
+button, select, input { font: inherit; color: inherit; }
+
+.btn {
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  border-radius: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  background: var(--card-2);
+  color: var(--fg);
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s, background 0.15s;
+}
+.btn:hover { background: #4b2f80; }
+.btn:active { transform: translateY(2px); }
+.btn.primary { background: linear-gradient(#a06bff, #7a35e0); border-color: #dccbff; }
+.btn.primary:hover { background: linear-gradient(#b184ff, #8a48ee); }
+.btn.danger { background: #7a2b3a; border-color: #ff9aa8; }
+.btn.subtle { background: transparent; border-color: transparent; text-decoration: underline; }
+.btn.small { min-height: 2.5rem; padding: 0.35rem 0.9rem; font-size: 0.95rem; }
+.btn.big { min-height: clamp(3.4rem, 9vh, 5rem); font-size: clamp(1.2rem, 3.2vh, 1.9rem); border-radius: 22px; }
+
+.icon-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 14px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  background: rgba(18, 8, 36, 0.85);
+  color: var(--fg);
+  font-size: 1.3rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}

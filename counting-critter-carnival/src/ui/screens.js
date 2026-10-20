@@ -4,6 +4,7 @@ import { speak } from './speech.js';
 import { openConfirm, openGate } from './dialogs.js';
 import { PRESETS, SCORE_TARGETS } from '../data/defaults.js';
 import { DIFFICULTIES, GRADE_BANDS, OPS, TOPICS } from '../data/topics.js';
+import { COUNT_MAX_OPTIONS } from '../data/counting.js';
 
 const TOPIC_ICON = { addition: '➕', subtraction: '➖', multiplication: '✖️', division: '➗', mixed: '🎲', signed: '±' };
 const DIFF_ICON = { easy: '🐢', medium: '🐇', hard: '⚡' };
@@ -43,6 +44,7 @@ export const SCREENS = {
         h('p', { class: 'tagline' }, t('app.tagline')),
         h('div', { class: 'menu' },
           btn('play', `▶ ${t('menu.play')}`, 'primary', () => { app.draft = { ...app.storage.setup, mode: 'classic', focusedPractice: false }; app.go('players'); }),
+          btn('count', `🫧 ${t('menu.count')}`, '', () => { app.draft = { ...app.storage.setup, activity: 'count', players: 1, focusedPractice: false }; app.go('countSetup'); }),
           btn('practice', `🌱 ${t('menu.practice')}`, '', () => { app.draft = { ...app.storage.setup, mode: 'practice', players: 1, focusedPractice: false }; app.go('difficulty'); }),
           weakCount ? btn('practice-weak', t('menu.practiceWeak', { n: weakCount }), 'weak', () => app.startFocusedPractice()) : null,
           btn('tutorial', t('menu.howTo'), app.storage.progress.tutorialComplete ? 'subtle' : 'recommended', () => app.go('tutorial')),
@@ -67,6 +69,26 @@ export const SCREENS = {
       choice({ icon: '🧑', label: t('players.one'), hint: t('players.oneHint'), selected: d.players === 1, id: 'players-1', onClick: () => pick(1) }),
       choice({ icon: '🧑‍🤝‍🧑', label: t('players.two'), hint: t('players.twoHint'), selected: d.players === 2, id: 'players-2', onClick: () => pick(2) }),
       choice({ icon: '4', label: t('players.four'), hint: t('players.fourHint'), selected: d.players === 4, id: 'players-4', onClick: () => pick(4) })));
+  },
+
+  /** Count & Bubble setup: pick the counting range, then Play or Practice starts the round. */
+  countSetup(app) {
+    const d = app.draft;
+    const start = (mode) => { d.mode = mode; d.players = 1; d.activity = 'count'; app.startRound(d); };
+    const ranges = h('div', { class: 'chips', role: 'group', 'aria-label': t('count.range') }, COUNT_MAX_OPTIONS.map((n) => h('button', {
+      type: 'button', class: `chip ${d.countMax === n ? 'selected' : ''}`, 'aria-pressed': d.countMax === n ? 'true' : 'false', dataset: { countMax: n },
+      onclick: (ev) => {
+        d.countMax = n;
+        ev.currentTarget.parentElement.querySelectorAll('.chip').forEach((c) => {
+          const on = Number(c.dataset.countMax) === n; c.classList.toggle('selected', on); c.setAttribute('aria-pressed', String(on));
+        });
+      },
+    }, t(`count.tier${n}`))));
+    return frame(app, 'count.title', h('div', { class: 'stack' },
+      h('p', { class: 'sub' }, t('count.range')), ranges,
+      h('div', { class: 'choices two' },
+        choice({ icon: '🫧', label: t('count.play'), hint: t('count.playHint'), id: 'count-play', onClick: () => start('classic') }),
+        choice({ icon: '🌱', label: t('count.practice'), hint: t('count.practiceHint'), id: 'count-practice', onClick: () => start('practice') }))));
   },
 
   fourPlayerSize(app) {

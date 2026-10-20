@@ -5,9 +5,12 @@ import { openModal } from '../ui/dialogs.js';
 import { buildHint } from '../ui/hints.js';
 import { createPhaserGame } from './config.js';
 import { RoundController } from './systems/roundController.js';
+import { CountingRoundController } from './systems/countingController.js';
 import { MatchController } from './systems/matchController.js';
 import { buildSummary } from './systems/summary.js';
 import { createFocusedQuestionService, createPlayerServices, createQuestionService } from '../math/questionService.js';
+import { createCountingService } from '../math/countingService.js';
+import { createCountingA11y } from '../ui/countingA11y.js';
 import { randomSeed } from '../math/seededRandom.js';
 import { buildProfile, WANDER_LAYOUT } from '../data/defaults.js';
 import { AppState } from './appState.js';
@@ -28,7 +31,8 @@ export class GameSession {
     this.timers = new Set();
     this.state = new AppState('setup');
 
-    this.playerCount = setup.players;
+    this.kind = setup.activity === 'count' ? 'count' : 'arithmetic'; // Count & Bubble is solo/practice only
+    this.playerCount = this.kind === 'count' ? 1 : setup.players;
     this.mode = this.playerCount > 1 ? 'classic' : setup.mode;
     this.seed = seed ?? randomSeed();
     this.teacher = app.storage.teacher;
@@ -47,6 +51,15 @@ export class GameSession {
   // ---- setup ------------------------------------------------------------------------------
   buildRules() {
     const { setup, teacher, seed } = this;
+    if (this.kind === 'count') {
+      this.practiceTotal = this.mode === 'practice' ? setup.practiceCount : 0;
+      this.rounds = [new CountingRoundController({
+        id: 0, mode: this.mode, questionService: createCountingService({ seed, max: setup.countMax }),
+        groups: setup.practiceCount, hints: teacher.hints,
+      })];
+      this.match = null;
+      return;
+    }
     const profile = buildProfile(setup.difficulty, teacher);
     const qcfg = {
       topic: setup.topic, band: setup.band, difficulty: setup.difficulty,
@@ -81,6 +94,7 @@ export class GameSession {
       const panel = createPlayerPanel({
         index: i, multiplayer: n > 1, team: n === 4 ? Math.floor(i / 2) : null,
         canAct, settings: () => this.app.storage.settings,
+        allowNegative: this.kind !== 'count', fireLabelKey: this.kind === 'count' ? 'count.fire' : 'keys.fire',
         getRound: () => this.rounds[i],
         onKey: (key) => this.onPanelKey(i, key),
         onFire: (idx) => this.fire(idx),
@@ -99,15 +113,16 @@ export class GameSession {
       type: 'button', class: 'icon-btn pause-btn', 'aria-label': t('hud.pause'), onclick: () => this.pause(false),
     }, '⏸');
     this.resultsHost = h('div', { class: 'results-host' });
+    this.countA11y = this.kind === 'count' ? createCountingA11y() : null;
     const hudLayer = h('div', { class: 'hud-layer' }, this.panels.map((p) => p.hud), this.pauseBtn);
     const bannerLayer = h('div', { class: 'banner-layer' }, this.panels.map((p) => p.bannerEl));
     const hintLayer = h('div', { class: 'hint-layer' }, this.panels.map((p) => p.hintHost));
     this.panelsEl = h('div', { class: 'panels' }, this.panels.map((p) => p.el));
-    const arenaChildren = [this.gameHost, hudLayer, bannerLayer, hintLayer, this.tutorialCoach, this.countdownEl];
+    const arenaChildren = [this.gameHost, hudLayer, bannerLayer, hintLayer, this.tutorialCoach, this.countdownEl, this.countA11y?.el];
     if (n === 4) arenaChildren.push(this.panelsEl);
     arenaChildren.push(this.resultsHost);
     this.arenaWrap = h('div', { class: 'arena-wrap' }, arenaChildren);
-    this.shell = h('div', { class: 'shell', dataset: { players: n, mode: this.mode } },
+    this.shell = h('div', { class: 'shell', dataset: { players: n, mode: this.mode, kind: this.kind } },
       this.arenaWrap, n === 4 ? null : this.panelsEl);
     this.shell.style.setProperty('--players', String(n));
     this.app.shellHost.replaceChildren(this.shell);
@@ -148,6 +163,7 @@ export class GameSession {
       this.panels[i].renderHud(this.rounds[i], this.practiceTotal);
       this.panels[i].renderQuestions(this.rounds[i]);
     }
+    this.countA11y?.sync(this.rounds[0]);
   }
 
   showCountdown(n) {
@@ -176,6 +192,8 @@ export class GameSession {
   fire(i) {
     if (!this.state.is('playing')) return;
     const panel = this.panels[i];
+    // Count & Bubble: keep typed digits while no group is on the tray (between groups or resolving).
+    if (this.kind === 'count' && this.rounds[i].phase !== 'counting') return;
     const value = panel.model.submit();
     panel.renderEntry();
     if (value === null) return;
@@ -189,7 +207,7 @@ export class GameSession {
     const p = this.panels[0];
     const onButton = ev.target instanceof HTMLElement && ev.target.closest('button');
     if (/^[0-9]$/.test(ev.key)) { p.model.pressDigit(Number(ev.key)); p.renderEntry(); }
-    else if (ev.key === '-') { p.model.toggleNegative(); p.renderEntry(); }
+    else if (ev.key === '-') { if (this.kind === 'count') return; p.model.toggleNegative(); p.renderEntry(); }
     else if (ev.key === 'Backspace') { p.model.backspace(); p.renderEntry(); }
     else if ((ev.key === 'Enter' || ev.key === ' ') && !onButton) { ev.preventDefault(); this.fire(0); }
     else return;
@@ -216,10 +234,19 @@ export class GameSession {
         }
         this.scene?.onHit(i, e.enemy, e.destroyed);
         break;
+      case 'resolve':
+        audio.play('correct');
+        audio.play('power');
+        audio.buzz(20);
+        panel.showFeedback('ok', t('count.correct'));
+        panel.setHint(null);
+        this.scene?.counting?.onResolve(e.resolution);
+        break;
       case 'wrong':
         audio.play('wrong');
         audio.buzz(40);
-        panel.showFeedback('bad', t('feedback.wrong'));
+        panel.showFeedback('bad', this.kind === 'count' ? t('count.wrong') : t('feedback.wrong'));
+        if (e.hint) this.scene?.counting?.onHint(e.hint);
         if (this.mode === 'practice' && this.teacher.hints && e.consecutive >= 2 && e.hintFor) this.showHint(i, e.hintFor.id);
         break;
       case 'escape':
@@ -322,7 +349,9 @@ export class GameSession {
 
   saveSession(s) {
     this.app.storage.addSession({
-      date: new Date().toISOString().slice(0, 10), mode: this.setup.focusedPractice ? 'focused-practice' : this.mode, topic: this.setup.topic, players: 1,
+      kind: this.kind, date: new Date().toISOString().slice(0, 10),
+      mode: this.kind === 'count' ? `count-${this.mode}` : (this.setup.focusedPractice ? 'focused-practice' : this.mode),
+      topic: this.kind === 'count' ? `counting-${this.setup.countMax}` : this.setup.topic, players: 1,
       result: s.result ?? '', score: s.score, accuracy: s.accuracy, correct: s.correct, attempts: s.attempts,
     });
   }

@@ -31,7 +31,9 @@ describe('localization', () => {
     for (const d of DIFFICULTIES) need.push(`difficulty.${d}`, `difficulty.${d}Hint`);
     for (const k of TOPICS) need.push(`topic.${k}`);
     for (const b of GRADE_BANDS) need.push(`band.${b}`);
-    for (const o of OPS) need.push(`op.${o}`);
+    for (const o of [...OPS, 'count']) need.push(`op.${o}`);
+    for (const o of ['felt-star', 'fruit-token', 'paper-flower', 'floating-shape']) need.push(`count.object.${o}`);
+    for (const n of [5, 10]) need.push(`count.tier${n}`);
     for (const r of ['victory', 'defeat', 'complete', 'draw']) need.push(`results.${r}`);
     for (const p of ['calm', 'classroom', 'fast', 'custom']) need.push(`teacher.${p}`);
     for (const n of ['100', '250', '500']) need.push(`target.${n}`);

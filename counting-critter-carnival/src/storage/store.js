@@ -2,6 +2,8 @@ import {
   DEFAULT_SETTINGS, DEFAULT_SETUP, DEFAULT_TEACHER, PRESETS,
 } from '../data/defaults.js';
 import { DIFFICULTIES, GRADE_BANDS, OPS, TOPICS } from '../data/topics.js';
+import { COUNT_MAX_OPTIONS, DEFAULT_COUNT_MAX } from '../data/counting.js';
+import { KIND_ARITHMETIC, KIND_COUNT } from '../math/answerValidation.js';
 
 const KEY = 'ccc:save:v1';
 const VERSION = 2;
@@ -31,6 +33,7 @@ function sanitizeSetup(s = {}) {
     topic: oneOf(s.topic, TOPICS, d.topic), band: oneOf(s.band, GRADE_BANDS, d.band),
     practiceCount: oneOf(s.practiceCount, [10, 20], d.practiceCount), adaptive: bool(s.adaptive, false),
     focusedPractice: bool(s.focusedPractice, false),
+    countMax: oneOf(s.countMax, COUNT_MAX_OPTIONS, DEFAULT_COUNT_MAX),
   };
 }
 
@@ -51,6 +54,7 @@ function sanitizeTeacher(t = {}) {
 function sanitizeSessions(list) {
   if (!Array.isArray(list)) return [];
   return list.filter((s) => s && typeof s === 'object').slice(-MAX_SESSIONS).map((s) => ({
+    kind: oneOf(s.kind, [KIND_ARITHMETIC, KIND_COUNT], KIND_ARITHMETIC),
     date: typeof s.date === 'string' ? s.date : '', mode: String(s.mode ?? ''), topic: String(s.topic ?? ''),
     players: Number(s.players) || 1, result: String(s.result ?? ''), score: Number(s.score) || 0,
     accuracy: Number(s.accuracy) || 0, correct: Number(s.correct) || 0, attempts: Number(s.attempts) || 0,
@@ -58,7 +62,8 @@ function sanitizeSessions(list) {
 }
 
 function sanitizePracticeQuestion(q) {
-  if (!q || typeof q !== 'object' || !OPS.includes(q.op) || !Number.isFinite(q.numericAnswer)) return null;
+  // Only arithmetic facts feed focused practice; counting groups (kind 'count') are never queued here.
+  if (!q || typeof q !== 'object' || (q.kind && q.kind !== KIND_ARITHMETIC) || !OPS.includes(q.op) || !Number.isFinite(q.numericAnswer)) return null;
   const displayText = typeof q.displayText === 'string' ? q.displayText.slice(0, 80) : '';
   const factKey = typeof q.factKey === 'string' ? q.factKey.slice(0, 100) : '';
   if (!displayText || !factKey) return null;

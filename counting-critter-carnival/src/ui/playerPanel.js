@@ -15,7 +15,10 @@ const KEY_LABEL = { back: '⌫', neg: '±' };
  * Each panel owns its AnswerModel. Buttons use Pointer Events and track pointerId, so two children
  * can press keys on opposite halves at the same moment without interfering.
  */
-export function createPlayerPanel({ index, multiplayer, team = null, canAct, onFire, onKey, getRound, settings }) {
+export function createPlayerPanel({
+  index, multiplayer, team = null, canAct, onFire, onKey, getRound, settings,
+  allowNegative = true, fireLabelKey = 'keys.fire',
+}) {
   const model = new AnswerModel();
   const pointers = new Map(); // pointerId -> button
 
@@ -41,6 +44,7 @@ export function createPlayerPanel({ index, multiplayer, team = null, canAct, onF
 
   function act(key) {
     if (!canAct()) return;
+    if (key === 'neg' && !allowNegative) return;
     onKey(key);
     if (key === 'back') model.backspace();
     else if (key === 'neg') model.toggleNegative();
@@ -51,11 +55,11 @@ export function createPlayerPanel({ index, multiplayer, team = null, canAct, onF
 
   function makeKey(key) {
     const isFire = key === 'fire';
-    const label = isFire ? t('keys.fire') : (KEY_LABEL[key] ?? key);
-    const aria = key === 'back' ? t('keys.backspace') : key === 'neg' ? t('keys.negative') : isFire ? t('keys.fire') : t('keys.digit', { n: key });
+    const label = isFire ? t(fireLabelKey) : (KEY_LABEL[key] ?? key);
+    const aria = key === 'back' ? t('keys.backspace') : key === 'neg' ? t('keys.negative') : isFire ? t(fireLabelKey) : t('keys.digit', { n: key });
     const btn = h('button', {
       type: 'button', class: `key ${isFire ? 'fire' : ''} ${key === 'back' || key === 'neg' ? 'alt' : ''}`,
-      dataset: { key }, 'aria-label': aria,
+      dataset: { key }, 'aria-label': aria, hidden: key === 'neg' && !allowNegative,
     }, label);
     btn.addEventListener('pointerdown', (ev) => {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;

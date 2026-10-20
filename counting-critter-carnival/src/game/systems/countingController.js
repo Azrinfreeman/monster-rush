@@ -1,6 +1,6 @@
 import { validateAnswer } from '../../math/answerValidation.js';
 import { BASE_POINTS } from '../../data/defaults.js';
-import { COUNTING, resolveSeconds } from '../../data/counting.js';
+import { COUNTING, hintSeconds, resolveSeconds } from '../../data/counting.js';
 
 const COUNT_TOPIC = 'count';
 const NO_ENEMIES = Object.freeze([]);
@@ -28,7 +28,7 @@ export class CountingRoundController {
    * @param {'classic'|'practice'} [o.mode]
    * @param {{ next: Function }} o.questionService counting service (see createCountingService)
    * @param {number} [o.groups] groups to resolve before the round ends
-   * @param {boolean} [o.hints] practice counting hints after repeated wrong answers
+   * @param {boolean} [o.hints] practice counting hints (automatic after repeated wrong answers, or on request)
    */
   constructor(o) {
     this.id = o.id ?? 0;
@@ -57,8 +57,9 @@ export class CountingRoundController {
     this.pendingResult = null;
     this.result = null;
     this.wrongInRow = 0;
+    this.hintUntil = 0;
     this.stats = {
-      correct: 0, attempts: 0, missedEnemies: 0, bestStreak: 0,
+      correct: 0, attempts: 0, missedEnemies: 0, bestStreak: 0, hintsUsed: 0,
       totalResponseTime: 0, responseSamples: 0, topicBreakdown: {}, weakFacts: {}, factResults: {},
     };
   }
@@ -134,11 +135,29 @@ export class CountingRoundController {
     this.wrongInRow += 1;
     const result = (this.stats.factResults[q.factKey] ??= { correct: 0, wrong: 0 });
     result.wrong += 1;
-    const hint = this.isPractice && this.hintsEnabled && this.wrongInRow >= COUNTING.hintAfterWrong
-      ? { groupId: q.id, itemIds: q.items.map((i) => i.id) }
-      : null;
+    const hint = this.wrongInRow >= COUNTING.hintAfterWrong ? this.takeHint(q) : null;
     this.emit('wrong', { consecutive: this.wrongInRow, streak: 0, hintFor: null, hint });
     return { status: 'wrong', consecutive: this.wrongInRow };
+  }
+
+  /**
+   * A deliberate counting hint: the objects are highlighted one at a time. Practice only, only when the
+   * teacher allows hints, and never while a previous hint is still playing. Costs nothing but is recorded.
+   */
+  takeHint(q) {
+    if (!this.isPractice || !this.hintsEnabled || this.time < this.hintUntil) return null;
+    this.hintUntil = this.time + hintSeconds(q.items.length);
+    this.stats.hintsUsed += 1;
+    return { groupId: q.id, itemIds: q.items.map((i) => i.id) };
+  }
+
+  /** Player-requested hint (button or key). Returns {status:'hint'|'ignored'}. */
+  requestHint() {
+    if (this.result || this.phase !== 'counting' || !this.group) return { status: 'ignored', reason: 'busy' };
+    const hint = this.takeHint(this.group);
+    if (!hint) return { status: 'ignored', reason: 'unavailable' };
+    this.emit('hint', { hint });
+    return { status: 'hint', hint };
   }
 
   onCorrect() {

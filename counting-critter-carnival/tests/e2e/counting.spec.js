@@ -203,6 +203,63 @@ test.describe('Count & Bubble', () => {
     expect(s.layer.items).toBe(s.quantity);
   });
 
+  test('the H key asks for a counting hint in practice, without overlapping hints; Play has none', async ({ page }) => {
+    await startCount(page, { mode: 'practice' });
+    await page.keyboard.press('h');
+    await page.waitForFunction(() => window.__mg.app.session.scene.counting.transient.size === 6);
+    await page.keyboard.press('h'); // still playing: ignored
+    expect((await round(page)).layer.transient).toBe(6);
+    expect(await page.evaluate(() => window.__mg.app.session.rounds[0].stats.hintsUsed)).toBe(1);
+    expect((await round(page)).attempts).toBe(0);
+    await page.waitForFunction(() => window.__mg.app.session.scene.counting.transient.size === 0, null, { timeout: 8000 });
+
+    await startCount(page, { mode: 'play' });
+    await page.keyboard.press('h');
+    expect(await page.evaluate(() => window.__mg.app.session.rounds[0].stats.hintsUsed)).toBe(0);
+    expect((await round(page)).layer.transient).toBe(0);
+  });
+
+  test('the guided tutorial counts three objects, completes once and saves no session', async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => window.__mg.app.startCountTutorial());
+    await waitPlaying(page);
+    await page.waitForFunction(() => window.__mg.app.session.rounds[0].phase === 'counting');
+    const s = await round(page);
+    expect(s.quantity).toBe(3);
+    expect(s.layer.items).toBe(3);
+    await typeAnswer(page, 3);
+    await fire(page);
+    await expect(page.locator('[data-action=tutorial-done]')).toBeVisible({ timeout: 10000 });
+    expect((await round(page)).score).toBe(10);
+    const saved = await page.evaluate(() => ({
+      sessions: window.__mg.app.storage.sessions.length,
+      done: window.__mg.app.storage.progress.tutorialComplete,
+    }));
+    expect(saved).toEqual({ sessions: 0, done: true });
+  });
+
+  test('the OS reduced-motion preference reaches the counting animation without changing the saved setting', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openApp(page);
+    await page.evaluate(() => { window.__mg.app.storage.setSettings({ reducedMotion: false }); window.__mg.app.applySettings(); });
+    await expect(page.locator('html')).toHaveClass(/reduced-motion/);
+    await page.click('[data-action=count]');
+    await page.click('[data-choice=count-play]');
+    await page.waitForFunction(() => !!window.__mg.app.session);
+    await page.evaluate((sixGroup) => {
+      window.__mg.app.session.rounds[0].questions.next = () => ({ ...sixGroup, id: 'osm' });
+    }, SIX);
+    await waitPlaying(page);
+    await page.waitForFunction(() => window.__mg.app.session.rounds[0].phase === 'counting');
+    expect(await page.evaluate(() => window.__mg.app.session.settings.reducedMotion)).toBe(true);
+    expect(await page.evaluate(() => window.__mg.app.storage.settings.reducedMotion)).toBe(false);
+    await typeAnswer(page, 6);
+    await fire(page);
+    const s = await round(page);
+    expect(s.layer.popped).toBe(6);
+    expect(s.layer.active).toBe(0);
+  });
+
   test('the same seed presents the same counting sequence', async ({ page }) => {
     const sequence = async () => {
       await startCount(page, { six: false, max: 10, seed: 777 });

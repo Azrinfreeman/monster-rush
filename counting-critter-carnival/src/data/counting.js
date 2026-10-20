@@ -19,7 +19,13 @@ export const COUNTING = Object.freeze({
   resolvePerBubble: 0.28, // stagger between bubbles
   groupsPerRound: 10,
   hintAfterWrong: 2, // consecutive wrong answers before a practice counting hint
+  hintBaseSeconds: 0.7, // a hint cannot be re-triggered until the previous one has finished
+  hintPerItemSeconds: 0.45,
+  tutorialQuantities: Object.freeze([3]), // the guided first lesson counts three objects
 });
+
+/** Seconds a counting hint takes to play for `items` objects. */
+export const hintSeconds = (items) => COUNTING.hintBaseSeconds + COUNTING.hintPerItemSeconds * items;
 
 /** Seconds a correct answer stays in the 'resolving' phase for `bubbles` bubbles. */
 export const resolveSeconds = (bubbles) => COUNTING.resolveBase + COUNTING.resolvePerBubble * bubbles;

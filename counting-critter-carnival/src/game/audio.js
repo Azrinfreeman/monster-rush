@@ -3,8 +3,8 @@
  * The context is created only after the first user gesture; autoplay rejection is never fatal.
  */
 const NOTE = (n) => 440 * 2 ** ((n - 9) / 12); // n = semitones above C4
-// Minor pentatonic for a spooky (but gentle) Halloween loop.
-const PENTATONIC = [0, 3, 5, 7, 10, 12, 15];
+// Major pentatonic: a bright, gentle garden-carnival loop.
+const PENTATONIC = [0, 2, 4, 7, 9, 12, 14];
 
 export class AudioEngine {
   constructor(getSettings) {
@@ -66,16 +66,17 @@ export class AudioEngine {
     osc.stop(t0 + dur + 0.05);
   }
 
-  play(name) {
+  play(name, opts = {}) {
     switch (name) {
       case 'click': this.tone(520, 0.05, { type: 'triangle', vol: 0.12 }); break;
       case 'correct':
         this.tone(660, 0.12, { type: 'sine', vol: 0.3 });
         this.tone(990, 0.2, { type: 'sine', vol: 0.3, delay: 0.09 });
         break;
-      case 'laser': this.tone(1100, 0.11, { type: 'square', vol: 0.07, slideTo: 320 }); break;
-      case 'wrong': this.tone(240, 0.22, { type: 'triangle', vol: 0.16, slideTo: 200 }); break;
-      case 'escape': this.tone(320, 0.35, { type: 'triangle', vol: 0.2, slideTo: 160 }); break;
+      case 'bubble': this.tone(380, 0.14, { type: 'sine', vol: 0.12, slideTo: 760 }); break; // a soft rising blip
+      case 'pop': this.tone(900, 0.09, { type: 'sine', vol: 0.14, slideTo: 1500, delay: opts.delay ?? 0 }); break;
+      case 'wrong': this.tone(330, 0.2, { type: 'sine', vol: 0.12, slideTo: 280 }); break; // a gentle "hmm", never a buzzer
+      case 'escape': this.tone(520, 0.3, { type: 'sine', vol: 0.12, slideTo: 400 }); break; // ribbon floats past
       case 'levelUp':
         [0, 4, 7, 12].forEach((n, i) => this.tone(NOTE(n + 3), 0.16, { vol: 0.25, delay: i * 0.09 }));
         break;
@@ -83,10 +84,15 @@ export class AudioEngine {
       case 'victory':
         [0, 4, 7, 12, 16, 19].forEach((n, i) => this.tone(NOTE(n + 3), 0.22, { vol: 0.28, delay: i * 0.11 }));
         break;
-      case 'defeat': [7, 4, 0].forEach((n, i) => this.tone(NOTE(n), 0.3, { type: 'triangle', vol: 0.18, delay: i * 0.18 })); break;
-      case 'tick': this.tone(700, 0.08, { type: 'square', vol: 0.06 }); break;
+      case 'defeat': [0, 4, 7].forEach((n, i) => this.tone(NOTE(n + 3), 0.28, { vol: 0.14, delay: i * 0.16 })); break; // encouraging, not sad
+      case 'tick': this.tone(660, 0.08, { type: 'sine', vol: 0.08 }); break;
       default: break;
     }
+  }
+
+  /** `count` soft sounds, one per bubble: play(name) delayed by arrival + k * spacing seconds. */
+  playRepeated(name, count, spacing, offset = 0) {
+    for (let k = 0; k < count; k++) this.play(name, { delay: offset + k * spacing });
   }
 
   startMusic() {

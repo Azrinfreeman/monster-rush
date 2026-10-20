@@ -12,10 +12,11 @@ import {
  *     items: [{ id, col, row, x, y }], factKey, topic: 'counting', difficultyValue }
  * x/y are normalized 0..1 positions inside the tray. Item ids are deterministic per service:
  * `${idPrefix}${index}-${n}`, so interrupted or restarted rounds can be replayed exactly.
+ * Pass `sequence: [3]` for a fixed lesson; the rng still picks object types and scatter slots.
  * There is deliberately no `op`, `displayText` or equation: counting is not an arithmetic operator
  * and nothing in the question text may reveal the answer.
  */
-export function createCountingService({ seed, max = DEFAULT_COUNT_MAX, idPrefix = 'c' } = {}) {
+export function createCountingService({ seed, max = DEFAULT_COUNT_MAX, idPrefix = 'c', sequence = null } = {}) {
   const range = COUNT_RANGES[max] ?? COUNT_RANGES[DEFAULT_COUNT_MAX];
   const rng = createRng(((seed ?? 1) ^ 0x2c1b3c6d) >>> 0);
   const quantities = Array.from({ length: range.max - range.min + 1 }, (_, k) => range.min + k);
@@ -38,8 +39,9 @@ export function createCountingService({ seed, max = DEFAULT_COUNT_MAX, idPrefix 
     get max() { return range.max; },
     next() {
       // Never show the same quantity twice in a row when another is available.
+      // `sequence` fixes the quantities (used by the guided tutorial) and cycles when exhausted.
       const choices = quantities.filter((q) => q !== previous);
-      const quantity = rng.pick(choices.length ? choices : quantities);
+      const quantity = sequence?.length ? sequence[index % sequence.length] : rng.pick(choices.length ? choices : quantities);
       previous = quantity;
       index += 1;
       const id = `${idPrefix}${index}`;

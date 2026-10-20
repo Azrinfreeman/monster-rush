@@ -17,6 +17,7 @@ export function buildSummary(round) {
     attempts: s.attempts,
     missed: s.missedEnemies,
     bestStreak: s.bestStreak,
+    hints: s.hintsUsed ?? 0,
     avgResponse: Math.round(avgResponse * 10) / 10,
     operations: Object.keys(s.topicBreakdown),
     practiceAgain,

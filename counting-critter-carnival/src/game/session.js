@@ -101,6 +101,7 @@ export class GameSession {
         index: i, multiplayer: n > 1, team: n === 4 ? Math.floor(i / 2) : null,
         canAct, settings: () => this.settings,
         allowNegative: this.kind !== 'count', fireLabelKey: this.kind === 'count' ? 'count.fire' : 'keys.fire',
+        onHint: this.kind === 'count' && round.isPractice && this.teacher.hints ? () => this.requestHint(i) : null,
         getRound: () => this.rounds[i],
         onKey: (key) => this.onPanelKey(i, key),
         onFire: (idx) => this.fire(idx),

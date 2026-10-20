@@ -58,6 +58,7 @@ function sanitizeSessions(list) {
     date: typeof s.date === 'string' ? s.date : '', mode: String(s.mode ?? ''), topic: String(s.topic ?? ''),
     players: Number(s.players) || 1, result: String(s.result ?? ''), score: Number(s.score) || 0,
     accuracy: Number(s.accuracy) || 0, correct: Number(s.correct) || 0, attempts: Number(s.attempts) || 0,
+    hints: Math.max(0, Math.round(Number(s.hints) || 0)),
   }));
 }
 

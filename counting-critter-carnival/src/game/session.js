@@ -11,11 +11,14 @@ import { buildSummary } from './systems/summary.js';
 import { createFocusedQuestionService, createPlayerServices, createQuestionService } from '../math/questionService.js';
 import { createCountingService } from '../math/countingService.js';
 import { createCountingA11y } from '../ui/countingA11y.js';
+import { COUNTING } from '../data/counting.js';
 import { randomSeed } from '../math/seededRandom.js';
 import { buildProfile, WANDER_LAYOUT } from '../data/defaults.js';
 import { AppState } from './appState.js';
+import { REDUCED_MOTION_QUERY, effectiveSettings } from './motion.js';
 
 const COUNTDOWN_SECONDS = 3;
+const BUBBLE_ARRIVAL_SECONDS = 0.26; // presentation flight time; sounds are timed to the arrival of each bubble
 
 /**
  * One playable round (solo, practice or local multiplayer). Owns the controllers, DOM panels, Phaser game
@@ -25,7 +28,7 @@ export class GameSession {
   constructor(app, setup, { seed } = {}) {
     this.app = app;
     this.setup = setup;
-    this.settings = app.storage.settings;
+    this.settings = effectiveSettings(app.storage.settings);
     this.destroyed = false;
     this.scene = null;
     this.timers = new Set();
@@ -52,10 +55,13 @@ export class GameSession {
   buildRules() {
     const { setup, teacher, seed } = this;
     if (this.kind === 'count') {
+      const tutorial = !!setup.tutorial; // guided first lesson: one fixed group, hints always on
       this.practiceTotal = this.mode === 'practice' ? setup.practiceCount : 0;
       this.rounds = [new CountingRoundController({
-        id: 0, mode: this.mode, questionService: createCountingService({ seed, max: setup.countMax }),
-        groups: setup.practiceCount, hints: teacher.hints,
+        id: 0, mode: this.mode, groups: setup.practiceCount, hints: tutorial || teacher.hints,
+        questionService: createCountingService({
+          seed, max: setup.countMax, sequence: tutorial ? COUNTING.tutorialQuantities : null,
+        }),
       })];
       this.match = null;
       return;
@@ -93,7 +99,7 @@ export class GameSession {
     this.panels = this.rounds.map((round, i) => {
       const panel = createPlayerPanel({
         index: i, multiplayer: n > 1, team: n === 4 ? Math.floor(i / 2) : null,
-        canAct, settings: () => this.app.storage.settings,
+        canAct, settings: () => this.settings,
         allowNegative: this.kind !== 'count', fireLabelKey: this.kind === 'count' ? 'count.fire' : 'keys.fire',
         getRound: () => this.rounds[i],
         onKey: (key) => this.onPanelKey(i, key),
@@ -107,8 +113,9 @@ export class GameSession {
     this.gameHost = h('div', { class: 'game-host' });
     this.countdownEl = h('div', { class: 'countdown', 'aria-live': 'assertive' });
     this.tutorialCoach = this.setup.tutorial
-      ? h('div', { class: 'tutorial-coach', role: 'status', 'aria-live': 'polite' }, t('tutorial.watch'))
+      ? h('div', { class: 'tutorial-coach', role: 'status', 'aria-live': 'polite' }, this.kind === 'count' ? '' : t('tutorial.watch'))
       : null;
+    if (this.kind === 'count') this.coach('watch');
     this.pauseBtn = h('button', {
       type: 'button', class: 'icon-btn pause-btn', 'aria-label': t('hud.pause'), onclick: () => this.pause(false),
     }, '⏸');
@@ -138,7 +145,11 @@ export class GameSession {
     document.addEventListener('visibilitychange', this.onHide);
     window.addEventListener('pagehide', this.onBlur);
     window.addEventListener('blur', this.onBlur);
-    this.unsubSettings = this.app.storage.subscribe(() => { this.settings = this.app.storage.settings; });
+    const refreshSettings = () => { this.settings = effectiveSettings(this.app.storage.settings); };
+    this.unsubSettings = this.app.storage.subscribe(refreshSettings);
+    this.motionQuery = globalThis.matchMedia?.(REDUCED_MOTION_QUERY) ?? null;
+    this.motionQuery?.addEventListener?.('change', refreshSettings);
+    this.unsubMotion = () => this.motionQuery?.removeEventListener?.('change', refreshSettings);
   }
 
   attachScene(scene) { this.scene = scene; }
@@ -186,7 +197,9 @@ export class GameSession {
   // ---- player actions ---------------------------------------------------------------------
   onPanelKey(_i, key) {
     this.app.audio.play('click');
-    if (this.setup.tutorial && key !== 'fire' && key !== 'back') this.tutorialCoach.textContent = t('tutorial.fire');
+    if (this.setup.tutorial && key !== 'fire' && key !== 'back') {
+      if (this.kind === 'count') this.coach('send'); else this.tutorialCoach.textContent = t('tutorial.fire');
+    }
   }
 
   fire(i) {
@@ -200,6 +213,20 @@ export class GameSession {
     if (this.match) this.match.submit(i, value); else this.rounds[i].submit(value);
   }
 
+  /** Counting hint on request (button or the H key): practice only; the rules decide if one is available. */
+  requestHint(i = 0) {
+    if (this.kind !== 'count' || !this.state.is('playing')) return { status: 'ignored' };
+    return this.rounds[i].requestHint();
+  }
+
+  /** Short coach line for the counting tutorial (copy keys: count.tutorial.<step>); blank until localized. */
+  coach(step) {
+    if (!this.tutorialCoach) return;
+    const key = `count.tutorial.${step}`;
+    const text = t(key);
+    this.tutorialCoach.textContent = text === key ? '' : text;
+  }
+
   handleKey(ev) {
     if (ev.key === 'Escape' && (this.state.is('playing') || this.state.is('countdown'))) { this.pause(false); return; }
     // Desktop shortcuts drive Player 1 in solo/practice only. Two-player uses the on-screen keypads.
@@ -208,6 +235,7 @@ export class GameSession {
     const onButton = ev.target instanceof HTMLElement && ev.target.closest('button');
     if (/^[0-9]$/.test(ev.key)) { p.model.pressDigit(Number(ev.key)); p.renderEntry(); }
     else if (ev.key === '-') { if (this.kind === 'count') return; p.model.toggleNegative(); p.renderEntry(); }
+    else if ((ev.key === 'h' || ev.key === 'H') && this.kind === 'count') { this.requestHint(0); return; }
     else if (ev.key === 'Backspace') { p.model.backspace(); p.renderEntry(); }
     else if ((ev.key === 'Enter' || ev.key === ' ') && !onButton) { ev.preventDefault(); this.fire(0); }
     else return;
@@ -222,9 +250,16 @@ export class GameSession {
       case 'spawn':
         if (this.setup.tutorial) this.tutorialCoach.textContent = t('tutorial.solve');
         break;
+      case 'groupShown':
+        if (this.setup.tutorial) this.coach('count');
+        break;
+      case 'hint':
+        audio.play('click');
+        this.scene?.counting?.onHint(e.hint);
+        break;
       case 'hit':
         audio.play('correct');
-        audio.play('laser');
+        audio.play('bubble');
         audio.buzz(20);
         panel.showFeedback('ok', t('feedback.correct'));
         panel.setHint(null);
@@ -236,10 +271,14 @@ export class GameSession {
         break;
       case 'resolve':
         audio.play('correct');
-        audio.play('power');
+        audio.playRepeated('pop', e.resolution.bubbleCount, COUNTING.resolvePerBubble, BUBBLE_ARRIVAL_SECONDS);
         audio.buzz(20);
         panel.showFeedback('ok', t('count.correct'));
         panel.setHint(null);
+        if (this.setup.tutorial) {
+          this.coach('success');
+          this.app.storage.setTutorialComplete(true);
+        }
         this.scene?.counting?.onResolve(e.resolution);
         break;
       case 'wrong':
@@ -416,6 +455,7 @@ export class GameSession {
     window.removeEventListener('pagehide', this.onBlur);
     window.removeEventListener('blur', this.onBlur);
     this.unsubSettings?.();
+    this.unsubMotion?.();
     this.timers.forEach((id) => clearTimeout(id));
     this.pauseModal?.close(true);
     this.panels.forEach((p) => p.destroy());

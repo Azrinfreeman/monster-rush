@@ -5,6 +5,7 @@ import './styles/accessibility.css';
 import { storage } from './storage/store.js';
 import { AudioEngine } from './game/audio.js';
 import { GameSession } from './game/session.js';
+import { REDUCED_MOTION_QUERY, prefersReducedMotion } from './game/motion.js';
 import { SCREENS } from './ui/screens.js';
 import { setDialogHost } from './ui/dialogs.js';
 import { setLocale, t } from './ui/i18n.js';
@@ -85,7 +86,7 @@ const app = {
     const s = storage.settings;
     const root = document.documentElement;
     root.classList.toggle('hc', s.highContrast);
-    root.classList.toggle('reduced-motion', s.reducedMotion);
+    root.classList.toggle('reduced-motion', s.reducedMotion || prefersReducedMotion());
     root.style.setProperty('--text-scale', String(s.textScale));
     this.audio.applySettings();
   },
@@ -134,6 +135,14 @@ const app = {
     });
   },
 
+  /** Guided Count & Bubble lesson: one fixed group of three, hints available, not saved as a session. */
+  startCountTutorial() {
+    this.startRound({
+      ...this.storage.setup, activity: 'count', players: 1, mode: 'practice', countMax: 5,
+      practiceCount: 1, adaptive: false, focusedPractice: false, tutorial: true,
+    });
+  },
+
   startFocusedPractice() {
     if (!this.storage.progress.practiceQuestions.length) return;
     this.startRound({
@@ -161,6 +170,7 @@ const app = {
 setLocale('en');
 setDialogHost($('dialogs'));
 app.applySettings();
+globalThis.matchMedia?.(REDUCED_MOTION_QUERY).addEventListener?.('change', () => app.applySettings());
 // Web Audio may only start after a user activation (pointerup/click/keydown), never on pointerdown.
 for (const type of ['pointerup', 'click', 'keydown', 'touchend']) {
   document.addEventListener(type, () => app.audio.unlock(), { capture: true });

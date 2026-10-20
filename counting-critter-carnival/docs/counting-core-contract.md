@@ -56,3 +56,13 @@ Phases: `idle` -> `counting` -> `resolving` -> `idle` ... until `groups` are res
 ## Shared files touched by this slice (additive, one writer at a time)
 
 `GameplayScene.js` (4 small hooks), `playerPanel.js` (2 options), `screens.js` (title button + `countSetup`), `localization.js` (one `count.*` block; copy is placeholder), `session.js`, `main.js`, `store.js`, `questionService.js`.
+
+## Update: hints, tutorial, reporting, audio, motion (functional, no shared-file markup yet)
+
+Requirements for the presentation pass (Codex implements markup/copy; Claude's behavior is already in place):
+
+- **Manual hint.** `session.requestHint(0)` (also the `H` key) asks for a counting hint. Practice only, only when the teacher allows hints, ignored while a previous hint is still playing. Returns `{status:'hint'|'ignored'}`. Add a hint button (e.g. Tilly the turtle) that calls it, shown only when `session.kind === 'count' && round.isPractice`. The rules emit `hint {hint:{groupId,itemIds}}` (manual) or `wrong {hint}` (automatic after 2 wrong); both call `CountingLayer.onHint`. `stats.hintsUsed` and `summary.hints` count hints; show it in results/teacher view if desired.
+- **Counting tutorial.** `app.startCountTutorial()` starts one fixed lesson (three objects, hints on, nothing saved except `tutorialComplete`). Needs a title/How-to entry point (markup) and these localization keys (the coach line stays blank until they exist): `count.tutorial.watch` (lesson start), `count.tutorial.count` (group on tray), `count.tutorial.send` (first digit typed), `count.tutorial.success` (answered). Result screen action stays `data-action="tutorial-done"`.
+- **Teacher reports.** Saved sessions have `kind` (`count`|`arithmetic`), `mode` (`count-classic`|`count-practice`), `topic` (`counting-5`|`counting-10`), `correct` (= groups counted), `attempts`, `hints`. The `teacher.session` template should branch on `kind`; for counting show groups counted and hints, not points/accuracy of facts. Counting never enters weak-fact practice.
+- **Audio** (done, in `audio.js`): soft sine/triangle only. `laser` is removed (`bubble` replaces it); a `pop` plays per bubble timed to arrival (0.26 s + k x 0.28 s, matching `COUNTING.resolvePerBubble`). Keep `CountingLayer` flight at 260 ms and stagger at `COUNTING.resolvePerBubble` so sounds line up.
+- **Reduced motion.** `session.settings.reducedMotion` is now saved setting OR OS preference (live), and `html.reduced-motion` follows the same rule. Read `session.settings`, not `storage.settings`, in scene/layer code.

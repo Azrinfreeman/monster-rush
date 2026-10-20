@@ -6,7 +6,9 @@ import { CountingRoundController } from '../../src/game/systems/countingControll
 import { buildSummary } from '../../src/game/systems/summary.js';
 import { _parseForTests } from '../../src/storage/store.js';
 import { BASE_POINTS } from '../../src/data/defaults.js';
-import { COUNTING, COUNT_OBJECT_TYPES, TRAY, resolveSeconds } from '../../src/data/counting.js';
+import {
+  COUNTING, COUNT_OBJECT_TYPES, TRAY, hintSeconds, resolveSeconds,
+} from '../../src/data/counting.js';
 
 const take = (svc, n) => Array.from({ length: n }, () => svc.next());
 
@@ -256,6 +258,61 @@ describe('CountingRoundController', () => {
   });
 });
 
+
+describe('counting hints and tutorial', () => {
+  it('fixed sequences drive the guided lesson and still produce valid distinct items', () => {
+    const svc = createCountingService({ seed: 5, max: 5, sequence: COUNTING.tutorialQuantities });
+    const qs = take(svc, 4);
+    expect(qs.map((q) => q.quantity)).toEqual([3, 3, 3, 3]);
+    qs.forEach((q) => expect(new Set(q.items.map((i) => i.id)).size).toBe(3));
+  });
+
+  it('a requested hint is practice-only, needs teacher hints, counts as used, and never overlaps the previous hint', () => {
+    const r = makeRound({ mode: 'practice', hints: true });
+    const events = [];
+    r.on((e) => events.push(e.type));
+    expect(r.requestHint()).toEqual({ status: 'ignored', reason: 'busy' }); // nothing on the tray yet
+    const q = showGroup(r);
+    const first = r.requestHint();
+    expect(first.status).toBe('hint');
+    expect(first.hint.itemIds).toEqual(q.items.map((i) => i.id));
+    expect(r.requestHint()).toEqual({ status: 'ignored', reason: 'unavailable' }); // still playing
+    r.update(0.1);
+    expect(r.requestHint().status).toBe('ignored');
+    for (let t = 0; t < hintSeconds(q.items.length) + 0.2; t += 0.1) r.update(0.1);
+    expect(r.requestHint().status).toBe('hint');
+    expect(r.stats.hintsUsed).toBe(2);
+    expect(events.filter((e) => e === 'hint')).toHaveLength(2);
+    expect(r.score).toBe(0);
+    expect(r.stats.attempts).toBe(0);
+    expect(buildSummary(r).hints).toBe(2);
+  });
+
+  it('hints are unavailable in Play mode, when the teacher turns them off, and after the round ends', () => {
+    const play = makeRound({ hints: true });
+    showGroup(play);
+    expect(play.requestHint().reason).toBe('unavailable');
+    const off = makeRound({ mode: 'practice', hints: false });
+    showGroup(off);
+    expect(off.requestHint().reason).toBe('unavailable');
+    const done = makeRound({ mode: 'practice', hints: true, groups: 1 });
+    const q = showGroup(done);
+    done.submit(q.quantity);
+    finishResolve(done);
+    expect(done.requestHint().status).toBe('ignored');
+  });
+
+  it('automatic hints share the same cooldown, so wrong answers cannot stack overlapping hints', () => {
+    const r = makeRound({ mode: 'practice', hints: true });
+    const hints = [];
+    r.on((e) => { if (e.type === 'wrong') hints.push(e.hint); });
+    const q = showGroup(r);
+    for (let i = 0; i < 4; i++) r.submit(q.quantity + 1);
+    expect(hints.filter(Boolean)).toHaveLength(1); // second wrong triggers it; later ones are blocked while it plays
+    expect(r.stats.hintsUsed).toBe(1);
+  });
+});
+
 describe('counting storage', () => {
   const save = (data) => _parseForTests(JSON.stringify({ v: 2, ...data }));
   const arithmetic = {
@@ -276,6 +333,7 @@ describe('counting storage', () => {
       sessions: [{ kind: 'count', mode: 'count-classic', topic: 'counting-5' }, { kind: 'bogus' }, { mode: 'classic' }],
     });
     expect(out.sessions.map((s) => s.kind)).toEqual(['count', 'arithmetic', 'arithmetic']);
+    expect(save({ sessions: [{ hints: 3.4 }, { hints: -2 }, {}] }).sessions.map((x) => x.hints)).toEqual([3, 0, 0]);
     expect(out.setup.countMax).toBe(10);
     expect(save({ setup: { countMax: 7 } }).setup.countMax).toBe(5);
   });

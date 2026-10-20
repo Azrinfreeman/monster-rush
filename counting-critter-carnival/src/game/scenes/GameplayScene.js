@@ -4,6 +4,7 @@ import { Effects } from '../effects/bursts.js';
 import { PoolService } from '../systems/poolService.js';
 import { DEFENSE_Y, GAME_H, GAME_W, SPAWN_Y } from '../../data/defaults.js';
 import { drawGraveyardBackdrop } from '../background/GraveyardBackdrop.js';
+import { CountingLayer, drawCountingPlaceholderBackdrop } from './CountingLayer.js';
 
 const PROJECTILE_LENGTH = 38;
 const PROJECTILE_COLORS = [
@@ -41,6 +42,7 @@ export class GameplayScene extends Phaser.Scene {
 
     this.drawBackground();
     this.fx = new Effects(this, s);
+    this.counting = s.kind === 'count' ? new CountingLayer(this, s) : null; // Count & Bubble tray and bubbles
     this.creatures = new PoolService(
       () => new CreatureView(this),
       () => {},
@@ -63,7 +65,7 @@ export class GameplayScene extends Phaser.Scene {
       if (view.stamp !== this.frameNo) { map.delete(id); this.creatures.release(view); }
     });
     s.attachScene(this);
-    this.events.on('shutdown', () => s.detachScene(this));
+    this.events.on('shutdown', () => { this.counting?.destroy(); s.detachScene(this); });
   }
 
   /** Larger equations when the canvas is displayed small (short phone screens). */
@@ -125,6 +127,7 @@ export class GameplayScene extends Phaser.Scene {
 
   /** Top-down graveyard board with per-player defense segments. */
   drawBackground() {
+    if (this.session.kind === 'count') { drawCountingPlaceholderBackdrop(this); return; }
     this.backdrop = drawGraveyardBackdrop(this);
   }
 
@@ -135,6 +138,7 @@ export class GameplayScene extends Phaser.Scene {
     this.frameNo++;
     const sway = !s.settings.reducedMotion;
     const t = this.time.now / 1000;
+    this.counting?.sync(s.rounds[0]);
     for (let i = 0; i < this.players; i++) {
       const round = s.rounds[i];
       const map = this.views[i];

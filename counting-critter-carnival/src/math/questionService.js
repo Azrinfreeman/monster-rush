@@ -1,6 +1,7 @@
 import { createRng } from './seededRandom.js';
 import { GENERATORS, genSigned, resolveRanges } from './generators.js';
 import { TOPIC_OPS } from '../data/topics.js';
+import { validateAnswer } from './answerValidation.js';
 
 /**
  * Deterministic operation order. Two players can share one sequence so each
@@ -62,7 +63,7 @@ export function createQuestionService({
     },
     setDifficulty(d) { currentDifficulty = d; },
     get difficulty() { return currentDifficulty; },
-    validate: (q, value) => q.numericAnswer === value,
+    validate: validateAnswer,
   };
 }
 
@@ -82,7 +83,7 @@ export function createFocusedQuestionService(config, focusQuestions = []) {
     },
     setDifficulty(d) { difficulty = d; fallback.setDifficulty(d); },
     get difficulty() { return difficulty; },
-    validate: (q, value) => q.numericAnswer === value,
+    validate: validateAnswer,
   };
 }
 

@@ -113,7 +113,8 @@ const app = {
   startRound(setup) {
     const persist = !setup.tutorial;
     if (persist) this.storage.setSetup(setup);
-    this.setup = persist ? { ...this.storage.setup } : { ...setup };
+    // `activity` (arithmetic | count) is a per-round choice and is not persisted with the setup.
+    this.setup = persist ? { ...this.storage.setup, activity: setup.activity ?? 'arithmetic' } : { ...setup };
     this.screensHost.hidden = true;
     clear(this.screensHost);
     this.endSession();
@@ -148,7 +149,11 @@ const app = {
     if (kind === 'rematch') { this.startRound(setup); return; }
     this.history = [];
     this.currentScreen = 'title';
-    if (kind === 'rules') { this.draft = { ...setup }; this.go(setup.mode === 'practice' ? 'difficulty' : 'players'); return; }
+    if (kind === 'rules') {
+      this.draft = { ...setup };
+      this.go(setup.activity === 'count' ? 'countSetup' : (setup.mode === 'practice' ? 'difficulty' : 'players'));
+      return;
+    }
     this.go('title', { replace: true });
   },
 };

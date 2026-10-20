@@ -1,0 +1,67 @@
+:focus-visible {
+  outline: 4px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px var(--primary);
+}
+
+/* Reduced motion: honour both the in-game toggle and the OS preference. */
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* High contrast */
+.hc {
+  --bg: #000;
+  --card: #000;
+  --card-2: #111;
+  --fg: #fff;
+  --muted: #fff;
+  --accent: #ffff00;
+  --good: #00ff9c;
+  --warn: #ffb000;
+  --bad: #ff5c5c;
+  --primary: #ffffff;
+  --primary-2: #ffffff;
+}
+.hc body { background: #000; }
+.hc .card, .hc .dialog, .hc .result-card { border-color: #fff; }
+.hc .btn, .hc .choice, .hc .chip, .hc .icon-btn { border: 3px solid #fff; background: #000; }
+.hc .btn.primary { background: #fff; color: #000; }
+.hc .choice.selected, .hc .chip.selected { border-color: #ffff00; background: #222; }
+.hc .key { background: #fff; color: #000; box-shadow: 0 5px 0 #888; }
+.hc .key.alt { background: #ffff00; box-shadow: 0 5px 0 #a0a000; }
+.hc .key.fire { background: #ff5c5c; color: #000; box-shadow: 0 5px 0 #900; }
+.hc .panels { background: #000; border-color: #fff; }
+.hc .arena-wrap { background: #000; }
+.hc .hud > * { background: #000; border: 2px solid #fff; }
+.hc .entry { border-color: #fff; }
+.hc .banner { background: #ffff00; color: #000; }
+.hc .logo span { background: none; color: #fff; -webkit-text-fill-color: #fff; filter: none; }
+.hc .logo small { color: #ffff00; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Headings receive programmatic focus on navigation; they are not interactive, so no ring. */
+h1:focus, h1:focus-visible { outline: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .startup-splash,
+  .startup-splash *,
+  .startup-splash *::before,
+  .startup-splash *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.reduced-motion .startup-splash,
+.reduced-motion .startup-splash * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

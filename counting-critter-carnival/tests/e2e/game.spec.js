@@ -9,8 +9,8 @@ test('startup splash presents the brand and can be skipped', async ({ page }) =>
   await page.goto('/?test=1&splash=1');
   const splash = page.locator('#startup-splash');
   await expect(splash).toBeVisible();
-  await expect(splash.locator('#splash-title')).toHaveText('Zombie Defender');
-  await expect(splash.locator('#splash-subtitle')).toHaveText('Hanana');
+  await expect(splash.locator('#splash-title')).toHaveText('Counting Critter');
+  await expect(splash.locator('#splash-subtitle')).toHaveText('Carnival');
   await page.screenshot({ path: 'test-results/startup-splash-1920x1080.png' });
   await splash.click({ position: { x: 20, y: 20 } });
   await expect(splash).toBeHidden();

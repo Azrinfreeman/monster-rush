@@ -6,12 +6,25 @@ import {
 
 test('startup splash presents the brand and can be skipped', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/?test=1&splash=1');
+  await page.goto('/?test=1&splash=hold'); // held open: the 1.85 s auto-close cannot race a slow first load
   const splash = page.locator('#startup-splash');
   await expect(splash).toBeVisible();
   await expect(splash.locator('#splash-title')).toHaveText('Counting Critter');
   await expect(splash.locator('#splash-subtitle')).toHaveText('Carnival');
   await page.screenshot({ path: 'test-results/startup-splash-1920x1080.png' });
+  await splash.click({ position: { x: 20, y: 20 } });
+  await expect(splash).toBeHidden();
+  await expect(page.locator('[data-screen="title"]')).toBeVisible();
+});
+
+test('the held splash survives a slow asset load and still closes on request', async ({ page }) => {
+  // Reproduces the cold-start race: the load event arrives well after the 1.85 s auto-close.
+  await page.route('**/icon.svg', async (route) => { await new Promise((r) => setTimeout(r, 2600)); await route.continue(); });
+  await page.goto('/?test=1&splash=hold');
+  const splash = page.locator('#startup-splash');
+  await expect(splash).toBeVisible();
+  await page.waitForTimeout(2200);
+  await expect(splash).toBeVisible();
   await splash.click({ position: { x: 20, y: 20 } });
   await expect(splash).toBeHidden();
   await expect(page.locator('[data-screen="title"]')).toBeVisible();

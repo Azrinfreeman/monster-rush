@@ -54,10 +54,13 @@ function startSplash() {
   document.addEventListener('keydown', requestClose, { once: true });
 
   // Test runs bypass the presentation unless they explicitly exercise it.
-  if (params.get('test') === '1' && params.get('splash') !== '1') {
+  // `?splash=1` keeps the normal auto-close; `?splash=hold` stays up until dismissed, so tests never race the timer.
+  const splashMode = params.get('splash');
+  if (params.get('test') === '1' && splashMode !== '1' && splashMode !== 'hold') {
     close();
     return;
   }
+  if (splashMode === 'hold') return;
   autoTimer = setTimeout(close, reduced ? 160 : 1850);
 }
 

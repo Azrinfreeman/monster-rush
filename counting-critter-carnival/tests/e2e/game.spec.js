@@ -131,7 +131,7 @@ test.describe('solo Classic', () => {
     expect(s.enemies.map((e) => e.id)).toContain(far);
     expect(s.enemies.map((e) => e.id)).not.toContain(near);
     await expect(page.locator('.hud-stat b').first()).toHaveText('10');
-    await expect(page.locator('.panel[data-player="0"] .feedback')).toContainText('Great');
+    await expect(page.locator('.panel[data-player="0"] .feedback')).toContainText('You found it!');
     await expect(page.locator('.panel[data-player="0"] .entry')).toHaveText('');
     await page.waitForFunction(() => {
       const pool = window.__mg.app.session.scene.projectiles;
@@ -191,7 +191,7 @@ test.describe('solo Classic', () => {
     expect(s.score).toBe(0);
     expect(s.enemies.length).toBe(1);
     expect(await page.evaluate(() => window.__mg.app.session.scene.projectiles.created)).toBe(projectilesBefore);
-    await expect(page.locator('.panel[data-player="0"] .feedback')).toContainText('Try again');
+    await expect(page.locator('.panel[data-player="0"] .feedback')).toContainText('Try another answer.');
     await expect(page.locator('.panel[data-player="0"] .entry')).toHaveText('');
   });
 
@@ -275,7 +275,7 @@ test.describe('solo Classic', () => {
     await spawn(page, 4321, DEFENSE_Y - 2);
     const card = page.locator('.result-card[data-result="defeat"]');
     await expect(card).toBeVisible();
-    await expect(card).toContainText('Good try');
+    await expect(card).toContainText('Look what you learned!');
     await page.click('[data-action=menu]');
     await expect(page.locator('[data-screen="title"]')).toBeVisible();
   });
@@ -304,7 +304,7 @@ test.describe('onboarding and focused practice', () => {
     await page.waitForFunction(() => window.__mg.app.session.rounds[0].enemies.length === 1);
     await expect(page.locator('.tutorial-coach')).toContainText('Solve the equation');
     await typeAnswer(page, 5);
-    await expect(page.locator('.tutorial-coach')).toContainText('press Fire');
+    await expect(page.locator('.tutorial-coach')).toContainText('press Send bubble');
     await fire(page);
     await expect(page.locator('.result-card[data-result="complete"]')).toBeVisible();
     expect(await page.evaluate(() => window.__mg.app.storage.progress.tutorialComplete)).toBe(true);

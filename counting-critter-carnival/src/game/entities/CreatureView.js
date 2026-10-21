@@ -5,17 +5,17 @@ import { BOSS_VARIANT, SPRITE, ZOMBIE_VARIANTS, zombieKey } from '../assets.js';
 const BORDER = { walker: 0x7bc67e, cone: 0xff7a1a, mummy: 0xe8dcc0, witch: 0x8e44ff, pumpkin: 0xff9e2c, [BOSS_VARIANT]: 0xb58cff };
 const LABEL_GAP = 34; // distance from the top of the sprite to the label center
 
-/** Phaser view for one zombie (pooled). It only renders state owned by RoundController. */
+/** Phaser view for one carnival float (pooled). It only renders state owned by RoundController. */
 export class CreatureView {
   constructor(scene) {
     this.scene = scene;
     this.root = scene.add.container(0, 0);
-    this.shadow = scene.add.ellipse(0, 60, 70, 12, 0x000000, 0.35);
+    this.shadow = scene.add.ellipse(0, 60, 70, 12, 0x23354a, 0.12);
     this.sprite = scene.add.image(0, 0, zombieKey(ZOMBIE_VARIANTS[0], false, 0));
     this.pips = scene.add.graphics();
     this.labelBg = scene.add.graphics();
     this.label = scene.add.text(0, -110, '', {
-      fontFamily: FONT, fontSize: '36px', fontStyle: 'bold', color: '#0b1b33', resolution: 2,
+      fontFamily: FONT, fontSize: '36px', fontStyle: 'bold', color: '#23354A', resolution: 2,
     }).setOrigin(0.5);
     this.badge = scene.add.text(50, -56, '!', {
       fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1b1b1b',
@@ -55,7 +55,7 @@ export class CreatureView {
     this.sprite.setDisplaySize(w, h).setY(y).setFlipX(false);
     this.shadow.setPosition(0, y + h / 2 - 6).setSize(w * 0.75, 12);
     this.labelY = y - h / 2 - LABEL_GAP;
-    this.label.setY(this.labelY).setColor(highContrast ? '#000000' : '#0b1b33');
+    this.label.setY(this.labelY).setColor(highContrast ? '#000000' : '#23354A');
     this.badge.setPosition(w / 2 - 2, y - h / 2 + 28).setVisible(false);
     this.pips.clear();
     this.root.setScale(1).setAlpha(1).setVisible(true);
@@ -88,7 +88,7 @@ export class CreatureView {
     if (!this.boss) return;
     const y = this.spec.y + this.spec.h / 2 + 8;
     for (let i = 0; i < this.stages; i++) {
-      this.pips.fillStyle(i >= this.stage ? 0xffffff : 0x556070, 1);
+      this.pips.fillStyle(i >= this.stage ? 0xfff8e7 : 0x176b60, 1);
       this.pips.fillCircle((i - (this.stages - 1) / 2) * 18, y, 6);
       this.pips.lineStyle(2, 0x150d22, 1);
       this.pips.strokeCircle((i - (this.stages - 1) / 2) * 18, y, 6);
@@ -110,7 +110,7 @@ export class CreatureView {
     }
   }
 
-  /** Two-frame shamble plus a small bob. Faster when close to the line. `moving` false = still pose. */
+  /** Two-frame float plus a small bob. Faster when close to the line. `moving` false = still pose. */
   animate(t, moving) {
     if (!moving) { this.setFrame(0); this.sprite.setPosition(0, this.spec.y).setAngle(0); return; }
     const rate = this.danger ? 5.5 : 3;

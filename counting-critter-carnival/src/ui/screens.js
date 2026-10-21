@@ -6,8 +6,10 @@ import { PRESETS, SCORE_TARGETS } from '../data/defaults.js';
 import { DIFFICULTIES, GRADE_BANDS, OPS, TOPICS } from '../data/topics.js';
 import { COUNT_MAX_OPTIONS } from '../data/counting.js';
 
-const TOPIC_ICON = { addition: '➕', subtraction: '➖', multiplication: '✖️', division: '➗', mixed: '🎲', signed: '±' };
-const DIFF_ICON = { easy: '🐢', medium: '🐇', hard: '⚡' };
+const TOPIC_ICON = { addition: '+', subtraction: '−', multiplication: '×', division: '÷', mixed: '+ − × ÷', signed: '±' };
+const DIFF_ICON = { easy: 'tilly-welcome', medium: 'pip-welcome', hard: 'momo-celebrate' };
+const asset = (path) => `${import.meta.env.BASE_URL}assets/${path}`;
+const portrait = (name, cls = '') => h('img', { class: cls, src: asset(`guides/${name}.svg`), alt: '', 'aria-hidden': 'true' });
 
 function choice({ icon, label, hint, selected, onClick, id, cls = '' }) {
   return h('button', {
@@ -33,42 +35,55 @@ export const SCREENS = {
   title(app) {
     const btn = (id, label, cls, fn) => h('button', { type: 'button', class: `btn big ${cls}`, dataset: { action: id }, onclick: fn }, label);
     const weakCount = app.storage.progress.practiceQuestions.length;
-    const asset = (path) => `${import.meta.env.BASE_URL}assets/${path}`;
+    const mode = (id, title, hint, image, cls, fn) => h('button', {
+      type: 'button', class: `btn mode-btn ${cls}`, dataset: { action: id }, onclick: fn,
+    }, h('img', { src: asset(image), alt: '', 'aria-hidden': 'true' }),
+      h('span', {}, h('strong', {}, t(title)), h('small', {}, t(hint))), h('span', { class: 'mode-arrow', 'aria-hidden': 'true' }, '→'));
     return h('main', { class: 'screen title', dataset: { screen: 'title' } },
       h('div', { class: 'title-card' },
-        h('div', { class: 'title-hero', 'aria-hidden': 'true' },
-          h('img', { class: 'hero-moon', src: asset('props/moon.svg'), alt: '' }),
-          h('img', { class: 'hero-zombie', src: asset('zombies/walker-n0.svg'), alt: '' }),
-          h('img', { class: 'hero-pumpkin', src: asset('props/pumpkin.svg'), alt: '' })),
-        h('h1', { class: 'logo', tabindex: '-1' }, h('span', {}, t('app.title')), h('small', {}, t('app.subtitle'))),
-        h('p', { class: 'tagline' }, t('app.tagline')),
-        h('div', { class: 'menu' },
-          btn('play', `▶ ${t('menu.play')}`, 'primary', () => { app.draft = { ...app.storage.setup, mode: 'classic', focusedPractice: false }; app.go('players'); }),
-          btn('count', `🫧 ${t('menu.count')}`, '', () => { app.draft = { ...app.storage.setup, activity: 'count', players: 1, focusedPractice: false }; app.go('countSetup'); }),
-          btn('practice', `🌱 ${t('menu.practice')}`, '', () => { app.draft = { ...app.storage.setup, mode: 'practice', players: 1, focusedPractice: false }; app.go('difficulty'); }),
-          weakCount ? btn('practice-weak', t('menu.practiceWeak', { n: weakCount }), 'weak', () => app.startFocusedPractice()) : null,
-          btn('tutorial', t('menu.howTo'), app.storage.progress.tutorialComplete ? 'subtle' : 'recommended', () => app.go('tutorial')),
-          btn('settings', `⚙ ${t('menu.settings')}`, '', () => app.go('settings')),
-          btn('teacher', `🎓 ${t('menu.teacher')}`, '', () => openGate(() => app.go('teacher'))),
-          btn('credits', t('menu.credits'), 'subtle', () => app.go('credits')))));
+        h('header', { class: 'welcome-top' },
+          h('div', { class: 'brand-mark' }, h('img', { src: `${import.meta.env.BASE_URL}icon.svg`, alt: '' }), t('design.brand')),
+          h('span', { class: 'welcome-note' }, t('design.welcomeNote'))),
+        h('div', { class: 'welcome-main' },
+          h('div', { class: 'welcome-copy' },
+            h('p', { class: 'eyebrow' }, t('design.eyebrow')),
+            h('h1', { class: 'logo', tabindex: '-1' }, h('span', {}, t('app.title')), h('small', {}, t('app.subtitle'))),
+            h('p', { class: 'tagline' }, t('app.tagline')),
+            h('div', { class: 'menu' },
+              mode('count', 'menu.count', 'design.countHint', 'items/felt-star.svg', 'primary', () => { app.draft = { ...app.storage.setup, activity: 'count', players: 1, focusedPractice: false }; app.go('countSetup'); }),
+              mode('play', 'menu.play', 'design.mathHint', 'items/floating-shape.svg', '', () => { app.draft = { ...app.storage.setup, mode: 'classic', focusedPractice: false }; app.go('players'); }))),
+          h('div', { class: 'title-hero' },
+            h('img', { class: 'hero-garden hero-zombie', src: asset('garden/panorama.svg'), alt: t('design.heroAlt') }),
+            h('p', { class: 'hero-caption' }, t('design.meetGuides')))),
+        h('footer', { class: 'welcome-footer' },
+          h('nav', { class: 'welcome-links', 'aria-label': t('design.moreWays') },
+            btn('practice', t('menu.practice'), '', () => { app.draft = { ...app.storage.setup, mode: 'practice', players: 1, focusedPractice: false }; app.go('difficulty'); }),
+            weakCount ? btn('practice-weak', t('menu.practiceWeak', { n: weakCount }), 'weak', () => app.startFocusedPractice()) : null,
+            btn('tutorial', t('menu.howTo'), '', () => app.go('tutorial')),
+            btn('settings', t('menu.settings'), '', () => app.go('settings')),
+            btn('teacher', t('menu.teacher'), '', () => openGate(() => app.go('teacher'))),
+            btn('credits', t('menu.credits'), '', () => app.go('credits'))),
+          h('p', { class: 'status' }, t('design.localOnly')))));
   },
 
   tutorial(app) {
     const step = (n, key) => h('li', {}, h('b', {}, String(n)), h('span', {}, t(key)));
-    return frame(app, 'tutorial.title', h('div', { class: 'tutorial-card' },
+    return frame(app, 'tutorial.title', h('div', { class: 'tutorial-card' }, portrait('pip-welcome', 'tutorial-guide'),
       h('p', { class: 'sub' }, t('tutorial.intro')),
       h('ol', { class: 'tutorial-steps' },
         step(1, 'tutorial.step1'), step(2, 'tutorial.step2'), step(3, 'tutorial.step3')),
-      h('button', { type: 'button', class: 'btn big primary', dataset: { action: 'start-tutorial' }, onclick: () => app.startTutorial() }, t('tutorial.start'))));
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn big primary', dataset: { action: 'count-tutorial' }, onclick: () => app.startCountTutorial() }, t('count.tutorial.start')),
+        h('button', { type: 'button', class: 'btn big', dataset: { action: 'start-tutorial' }, onclick: () => app.startTutorial() }, t('tutorial.start')))));
   },
 
   players(app) {
     const d = app.draft;
     const pick = (n) => { d.players = n; app.go('difficulty'); };
     return frame(app, 'players.title', h('div', { class: 'choices three' },
-      choice({ icon: '🧑', label: t('players.one'), hint: t('players.oneHint'), selected: d.players === 1, id: 'players-1', onClick: () => pick(1) }),
-      choice({ icon: '🧑‍🤝‍🧑', label: t('players.two'), hint: t('players.twoHint'), selected: d.players === 2, id: 'players-2', onClick: () => pick(2) }),
-      choice({ icon: '4', label: t('players.four'), hint: t('players.fourHint'), selected: d.players === 4, id: 'players-4', onClick: () => pick(4) })));
+      choice({ icon: portrait('bird-1'), label: t('players.one'), hint: t('players.oneHint'), selected: d.players === 1, id: 'players-1', onClick: () => pick(1) }),
+      choice({ icon: portrait('bird-2'), label: t('players.two'), hint: t('players.twoHint'), selected: d.players === 2, id: 'players-2', onClick: () => pick(2) }),
+      choice({ icon: portrait('bird-3'), label: t('players.four'), hint: t('players.fourHint'), selected: d.players === 4, id: 'players-4', onClick: () => pick(4) })));
   },
 
   /** Count & Bubble setup: pick the counting range, then Play or Practice starts the round. */
@@ -85,10 +100,13 @@ export const SCREENS = {
       },
     }, t(`count.tier${n}`))));
     return frame(app, 'count.title', h('div', { class: 'stack' },
+      h('div', { class: 'guide-strip' }, portrait('pip-welcome'), h('p', {}, t('design.countIntro'))),
+      h('ol', { class: 'count-instructions' }, ['look', 'count', 'send'].map((key) => h('li', {}, t(`design.step.${key}`)))),
       h('p', { class: 'sub' }, t('count.range')), ranges,
       h('div', { class: 'choices two' },
-        choice({ icon: '🫧', label: t('count.play'), hint: t('count.playHint'), id: 'count-play', onClick: () => start('classic') }),
-        choice({ icon: '🌱', label: t('count.practice'), hint: t('count.practiceHint'), id: 'count-practice', onClick: () => start('practice') }))));
+        choice({ icon: portrait('pip-welcome'), label: t('count.play'), hint: t('count.playHint'), id: 'count-play', onClick: () => start('classic') }),
+        choice({ icon: portrait('tilly-welcome'), label: t('count.practice'), hint: t('count.practiceHint'), id: 'count-practice', onClick: () => start('practice') })),
+      h('button', { type: 'button', class: 'btn subtle', dataset: { action: 'count-tutorial' }, onclick: () => app.startCountTutorial() }, t('count.tutorial.start'))));
   },
 
   fourPlayerSize(app) {
@@ -104,7 +122,7 @@ export const SCREENS = {
     const d = app.draft;
     const next = () => (d.mode === 'practice' ? 'practiceCount' : (d.players === 1 ? 'target' : 'topic'));
     return frame(app, 'difficulty.title', h('div', { class: 'choices three' }, DIFFICULTIES.map((k) => choice({
-      icon: DIFF_ICON[k], label: t(`difficulty.${k}`), hint: t(`difficulty.${k}Hint`), selected: d.difficulty === k, id: `difficulty-${k}`,
+      icon: portrait(DIFF_ICON[k]), label: t(`difficulty.${k}`), hint: t(`difficulty.${k}Hint`), selected: d.difficulty === k, id: `difficulty-${k}`,
       onClick: () => { d.difficulty = k; app.go(next()); },
     }))));
   },
@@ -113,7 +131,7 @@ export const SCREENS = {
     const d = app.draft;
     const entries = [['100', SCORE_TARGETS.quick], ['250', SCORE_TARGETS.standard], ['500', SCORE_TARGETS.long]];
     return frame(app, 'target.title', h('div', { class: 'choices three' }, entries.map(([k, v]) => choice({
-      icon: '🏆', label: t(`target.${k}`), hint: t('target.points', { n: v }), selected: d.target === v, id: `target-${v}`,
+      icon: portrait('momo-celebrate'), label: t(`target.${k}`), hint: t('target.points', { n: v }), selected: d.target === v, id: `target-${v}`,
       onClick: () => { d.target = v; app.go('topic'); },
     }))));
   },
@@ -121,7 +139,7 @@ export const SCREENS = {
   practiceCount(app) {
     const d = app.draft;
     return frame(app, 'practiceCount.title', h('div', { class: 'choices two' }, [10, 20].map((n) => choice({
-      icon: '📝', label: t('practiceCount.n', { n }), selected: d.practiceCount === n, id: `count-${n}`,
+      icon: portrait('tilly-welcome'), label: t('practiceCount.n', { n }), selected: d.practiceCount === n, id: `count-${n}`,
       onClick: () => { d.practiceCount = n; app.go('topic'); },
     }))));
   },
@@ -221,8 +239,8 @@ export const SCREENS = {
         }), h('span', {}, t(`op.${o}`)));
     }));
     const sessions = tc() && app.storage.sessions.length
-      ? h('ul', { class: 'sessions' }, [...app.storage.sessions].reverse().map((s) => h('li', {}, t('teacher.session', {
-        date: s.date, mode: s.mode, topic: s.topic, accuracy: s.accuracy, score: s.score,
+      ? h('ul', { class: 'sessions' }, [...app.storage.sessions].reverse().map((s) => h('li', {}, t(s.kind === 'count' ? 'teacher.countSession' : 'teacher.session', {
+        date: s.date, mode: s.mode, topic: s.topic, accuracy: s.accuracy, score: s.score, correct: s.correct, hints: s.hints ?? 0,
       }))))
       : h('p', {}, t('teacher.noSessions'));
     return frame(app, 'teacher.title', h('div', { class: 'stack' },

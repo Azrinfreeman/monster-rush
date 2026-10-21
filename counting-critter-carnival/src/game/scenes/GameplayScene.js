@@ -15,10 +15,10 @@ const PROJECTILE_COLORS = [
 ];
 
 function makeProjectile(scene) {
-  const glow = scene.add.ellipse(0, 0, 46, 18, 0xffc45c, 0.28);
-  const tail = scene.add.ellipse(-18, 0, 20, 8, 0xff7a1a, 0.55);
-  const shell = scene.add.ellipse(0, 0, 34, 11, 0xff7a1a, 1);
-  const core = scene.add.ellipse(3, 0, 25, 5, 0xffffff, 1);
+  const glow = scene.add.ellipse(0, 0, 50, 50, 0xbcebd5, 0.18);
+  const tail = scene.add.ellipse(6, 9, 14, 5, 0xd9c7f3, 0.55);
+  const shell = scene.add.ellipse(0, 0, 36, 36, 0xddf4ff, 0.6).setStrokeStyle(2, 0x176b60);
+  const core = scene.add.ellipse(-6, -9, 9, 5, 0xffffff, 1);
   const bolt = scene.add.container(0, 0, [glow, tail, shell, core]);
   bolt.setName('answer-projectile').setDepth(55).setVisible(false);
   bolt.parts = { glow, tail, shell, core };
@@ -58,7 +58,7 @@ export class GameplayScene extends Phaser.Scene {
     for (let i = 0; i < this.players; i++) {
       const v = this.viewport(i);
       const r = this.add.rectangle(v.x + v.w / 2, v.y + v.h / 2, v.w - 6, v.h - 6)
-        .setStrokeStyle(10, 0xff6b6b).setDepth(70).setAlpha(0);
+        .setStrokeStyle(10, 0xd9b779).setDepth(70).setAlpha(0);
       this.edgeFlashes.push(r);
     }
     this.syncFns = this.views.map((map, i) => (view, id) => {
@@ -71,7 +71,7 @@ export class GameplayScene extends Phaser.Scene {
   /** Larger equations when the canvas is displayed small (short phone screens). */
   labelBoost() {
     const k = this.scale.displayScale?.x || 1;
-    return Math.min(1.5, Math.max(1, 0.62 * k)); // displayScale = game units per screen px
+    return Math.min(1.8, Math.max(1, 0.62 * k) * this.session.settings.textScale); // displayScale = game units per screen px
   }
 
   viewport(i) {
@@ -172,7 +172,7 @@ export class GameplayScene extends Phaser.Scene {
   paintProjectile(p, color) {
     p.parts.glow.setFillStyle(color.glow, this.highContrast ? 0.5 : 0.28);
     p.parts.tail.setFillStyle(color.edge, 0.55);
-    p.parts.shell.setFillStyle(color.edge, 1);
+    p.parts.shell.setFillStyle(0xddf4ff, 0.65).setStrokeStyle(2, color.edge);
     p.parts.core.setFillStyle(0xffffff, 1).setStrokeStyle(this.highContrast ? 2 : 0, 0x000000, 1);
   }
 
@@ -191,8 +191,7 @@ export class GameplayScene extends Phaser.Scene {
     this.fx.flash(sx, sy, color.glow, false);
     if (this.session.settings.reducedMotion) {
       const distance = Math.hypot(dx, dy);
-      p.setPosition(sx + dx / 2, sy + dy / 2)
-        .setScale(Math.max(viewScale, distance / PROJECTILE_LENGTH), viewScale).setAlpha(0.75);
+      p.setPosition(tx, ty).setScale(viewScale).setAlpha(0.85);
       this.tweens.add({
         targets: p, alpha: 0, duration: 90,
         onComplete: () => this.projectiles.release(p),
@@ -216,8 +215,8 @@ export class GameplayScene extends Phaser.Scene {
     if (destroyed && view) map.delete(snap.id); // detach so sync does not recycle it early
     this.launch(i, tx, ty, () => {
       this.fx.flash(tx, ty, color.glow, destroyed);
-      this.fx.burst(tx, ty, 0x9dff5c, destroyed ? 16 : 8);
-      this.fx.floatText(tx, ty - 80, '+10', '#B6FF7A');
+      this.fx.burst(tx, ty, 0x176b60, destroyed ? 16 : 8);
+      this.fx.floatText(tx, ty - 80, '+10', '#176B60');
       if (!view) return;
       if (destroyed) {
         if (this.session.settings.reducedMotion) { this.creatures.release(view); return; }
@@ -256,7 +255,7 @@ export class GameplayScene extends Phaser.Scene {
     const v = this.viewport(i);
     const p = this.toWorld(i, v.localW / 2, 200);
     this.fx.burst(p.x, p.y, 0xffd166, this.fourPlayer ? 10 : 18);
-    this.fx.floatText(p.x, this.toWorld(i, 0, 170).y, text, '#FFE08A');
+    this.fx.floatText(p.x, this.toWorld(i, 0, 170).y, text, '#23354A');
   }
 
   celebrate(i) {

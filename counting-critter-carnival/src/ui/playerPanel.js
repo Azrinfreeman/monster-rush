@@ -17,7 +17,7 @@ const KEY_LABEL = { back: '⌫', neg: '±' };
  */
 export function createPlayerPanel({
   index, multiplayer, team = null, canAct, onFire, onKey, getRound, settings,
-  allowNegative = true, fireLabelKey = 'keys.fire',
+  allowNegative = true, fireLabelKey = 'keys.fire', onHint = null,
 }) {
   const model = new AnswerModel();
   const pointers = new Map(); // pointerId -> button
@@ -84,11 +84,13 @@ export function createPlayerPanel({
   const keys = h('div', { class: 'keys' }, KEY_ROWS.flat().map(makeKey));
   const fireBtn = makeKey('fire');
   const hintHost = h('div', { class: 'hint-host' });
+  const hintBtn = h('button', { type: 'button', class: 'btn hint-btn', dataset: { action: 'count-hint' }, hidden: allowNegative || !getRound().isPractice || !onHint, 'aria-label': t('count.hintButton'), onclick: () => { if (canAct()) onHint?.(); } }, h('img', { src: `${import.meta.env.BASE_URL}assets/guides/tilly-welcome.svg`, alt: '', 'aria-hidden': 'true' }), h('span', {}, t('hint.title')));
+  const panelActions = h('div', { class: 'panel-actions' }, fireBtn, hintBtn);
   const eliminatedEl = h('div', { class: 'eliminated', role: 'status', hidden: true }, t('hud.eliminated', { n: index + 1 }));
   const playerLabel = team === null ? t('hud.player', { n: index + 1 }) : t('hud.teamPlayer', { team: team + 1, n: index + 1 });
   const el = h('section', {
     class: 'panel', dataset: { player: index, ...(team === null ? {} : { team }) }, 'aria-label': multiplayer ? playerLabel : t('hud.answer'),
-  }, closestEl, questionStatus, activeList, entryRow, keys, fireBtn, eliminatedEl);
+  }, closestEl, questionStatus, activeList, entryRow, keys, panelActions, eliminatedEl);
 
   // ---- HUD (over the arena) -----------------------------------------------------------------
   const heartsEl = h('span', { class: 'hud-hearts', role: 'img' });
@@ -99,7 +101,7 @@ export function createPlayerPanel({
   const waveEl = h('span', { class: 'hud-wave', hidden: true });
   const bannerEl = h('div', { class: 'banner', role: 'status', 'aria-live': 'polite' });
   const hud = h('div', { class: `hud ${index % 2 === 1 ? 'right' : ''}`, dataset: { player: index } },
-    multiplayer ? h('span', { class: 'hud-tag' }, playerLabel) : null,
+    multiplayer ? h('span', { class: 'hud-tag' }, h('img', { class: 'player-bird', src: `${import.meta.env.BASE_URL}assets/guides/bird-${index + 1}.svg`, alt: '', 'aria-hidden': 'true' }), playerLabel) : null,
     heartsEl,
     h('span', { class: 'hud-stat' }, h('small', {}, t('hud.score')), scoreEl),
     h('span', { class: 'hud-stat' }, h('small', {}, t('hud.level')), levelEl),
@@ -110,7 +112,7 @@ export function createPlayerPanel({
     if (round.hearts !== last.hearts || round.maxHearts !== last.max) {
       const changedDown = last.hearts > round.hearts && last.hearts !== -1;
       heartsEl.replaceChildren(...Array.from({ length: round.maxHearts }, (_, i) =>
-        h('span', { class: `heart ${i < round.hearts ? 'full' : 'empty'}` }, i < round.hearts ? '♥' : '♡')));
+        h('span', { class: `heart ${i < round.hearts ? 'full' : 'empty'}` }, i < round.hearts ? '▰' : '▱')));
       heartsEl.setAttribute('aria-label', t('hud.heartsLabel', { n: round.hearts }));
       if (changedDown) { heartsEl.classList.remove('pulse'); void heartsEl.offsetWidth; heartsEl.classList.add('pulse'); }
       last.hearts = round.hearts; last.max = round.maxHearts;
@@ -122,11 +124,11 @@ export function createPlayerPanel({
     }
     if (round.level !== last.level) { levelEl.textContent = String(round.level); last.level = round.level; }
     if (round.streak !== last.streak) {
-      streakEl.textContent = round.streak > 0 ? `🔥 ${round.streak}` : '';
+      streakEl.textContent = round.streak > 0 ? `✦ ${round.streak}` : '';
       streakEl.setAttribute('aria-label', `${t('hud.streak')} ${round.streak}`);
       last.streak = round.streak;
     }
-    const power = round.slowTime > 0 ? `⏳ ${t('hud.slowTime')}` : (round.shield ? `🛡 ${t('hud.shield')}` : '');
+    const power = round.slowTime > 0 ? `◷ ${t('hud.slowTime')}` : (round.shield ? `◇ ${t('hud.shield')}` : '');
     if (power !== last.power) { powerEl.textContent = power; powerEl.hidden = !power; last.power = power; }
     const wave = round.isPractice ? (practiceTotal ? t('hud.practice', { done: round.destroyedTotal, total: practiceTotal }) : '')
       : (round.wavesEnabled ? t('hud.wave', { n: round.wave }) : '');
@@ -171,6 +173,7 @@ export function createPlayerPanel({
   function setEnabled(on) {
     el.classList.toggle('disabled', !on);
     for (const b of el.querySelectorAll('button.key')) b.disabled = !on;
+    hintBtn.disabled = !on;
   }
 
   function setEliminated(on = true) {

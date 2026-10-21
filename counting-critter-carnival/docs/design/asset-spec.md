@@ -32,6 +32,8 @@ Arithmetic view sizing (`SPRITE`) and public methods remain stable. Existing int
 
 ## Character expressions
 
+Implemented counting assets: `items/{felt-star,fruit-token,paper-flower,floating-shape}.svg` are 100×100 with center anchor `(50,50)`. `garden/tray.svg` is 900×340 with center anchor `(450,170)`; the counting view places it at logical `(730,300)` and reserves the left strip for the guide. `items/bubble.svg` is 64×64 with center anchor `(32,32)`, rendered at 44×44 during travel. Individual guide expression files, rather than a packed sheet, use the 240×260 geometry above.
+
 Pip: welcome, thinking, celebrate. Tilly: welcome, thinking, celebrate. Momo: welcome, thinking, celebrate. Shared fixed eye positions make variants recognizable; celebration changes mouth/hand pose. Neither wrong answers nor misses trigger distress. SVGs contain no user-facing text; HTML supplies localized accessible names. Decorative images use empty alt and `aria-hidden`; meaningful guide portraits use names from localization.
 
 ## Counting layout

@@ -1,15 +1,15 @@
 import { COUNTING } from '../../data/counting.js';
 import { GAME_H, GAME_W } from '../../data/defaults.js';
 import { t } from '../../ui/i18n.js';
+import { drawGraveyardBackdrop } from '../background/GraveyardBackdrop.js';
 
 /** Where the tray sits inside the logical arena (solo only). Items use the tray's normalized x/y. */
-const TRAY = { x: 640, y: 270, w: 800, h: 300 };
-const ITEM_AREA = { x: TRAY.x - 360, y: TRAY.y - 105, w: 720, h: 210 };
+const TRAY = { x: 730, y: 300, w: 900, h: 340 };
+const ITEM_AREA = { x: TRAY.x - 410, y: TRAY.y - 115, w: 820, h: 230 };
 const BUBBLE_FLIGHT_MS = 260;
-const PLACEHOLDER_COLORS = { 'felt-star': 0xffd166, 'fruit-token': 0xf29c88, 'paper-flower': 0xf7a8c8, 'floating-shape': 0xd9c7f3 };
 
 /**
- * PLACEHOLDER presentation for Count & Bubble. It only draws what the pure rules hand it
+ * Image presentation for Count & Bubble. It only draws what the pure rules hand it
  * (a group snapshot, then a resolution with the item ids to visit) and never decides correctness.
  * Codex replaces the drawing in `makeItem`/`makeBubble`; keep the public methods stable:
  *   sync(round)        called every frame; shows a new group when round.group changes
@@ -27,8 +27,9 @@ export class CountingLayer {
     this.transient = new Set(); // bubbles and hint labels, so cancelAll can remove them
     this.groupId = '';
     this.stats = { launched: 0, popped: 0, active: 0, groupsShown: 0 };
-    this.tray = scene.add.rectangle(TRAY.x, TRAY.y, TRAY.w, TRAY.h, 0xffffff, 0.8)
-      .setStrokeStyle(4, 0x23354a).setDepth(4);
+    this.tray = scene.add.image(TRAY.x, TRAY.y, 'count-tray').setDisplaySize(TRAY.w, TRAY.h).setDepth(4);
+    this.guide = scene.add.image(132, 335, session.setup.mode === 'practice' && !session.setup.tutorial ? 'guide-tilly' : 'guide-pip').setDisplaySize(210, 228).setDepth(5);
+    this.prompt = scene.add.text(TRAY.x, 97, t('design.countPrompt'), { fontFamily: 'Arial, system-ui, sans-serif', fontSize: `${34 * session.settings.textScale}px`, fontStyle: 'bold', color: scene.highContrast ? '#FFFFFF' : '#23354A', resolution: 2 }).setOrigin(0.5).setDepth(5);
     this.tray.setName('count-tray');
   }
 
@@ -42,14 +43,8 @@ export class CountingLayer {
   }
 
   makeItem(type, x, y) {
-    const scene = this.scene;
-    const color = PLACEHOLDER_COLORS[type] ?? 0xffffff;
-    let obj;
-    if (type === 'felt-star') obj = scene.add.star(x, y, 5, 14, 32, color);
-    else if (type === 'paper-flower') obj = scene.add.star(x, y, 8, 18, 30, color);
-    else if (type === 'floating-shape') obj = scene.add.rectangle(x, y, 52, 52, color).setRotation(0.2);
-    else obj = scene.add.circle(x, y, 28, color);
-    return obj.setStrokeStyle(3, 0x23354a).setDepth(6);
+    const image = this.scene.add.image(0, 0, `item-${type}`).setDisplaySize(100, 100);
+    return this.scene.add.container(x, y, [image]).setDepth(6);
   }
 
   showGroup(group) {
@@ -83,8 +78,7 @@ export class CountingLayer {
         return;
       }
       this.stats.active += 1;
-      const bubble = scene.add.circle(origin.x, origin.y - 30, 20, 0xbfe9ff, 0.85)
-        .setStrokeStyle(3, 0xffffff).setDepth(40);
+      const bubble = scene.add.image(origin.x, origin.y - 30, 'bubble').setDisplaySize(44, 44).setDepth(40);
       this.transient.add(bubble);
       scene.tweens.add({
         targets: bubble, x: item.x, y: item.y, duration: BUBBLE_FLIGHT_MS,
@@ -122,11 +116,11 @@ export class CountingLayer {
       const item = this.items.get(id);
       if (!item) return;
       const label = scene.add.text(item.x, item.y, t('count.hintStep', { n: k + 1 }), {
-        fontFamily: 'system-ui, sans-serif', fontSize: '30px', fontStyle: 'bold', color: '#23354a',
+        fontFamily: 'Arial, system-ui, sans-serif', fontSize: `${30 * this.session.settings.textScale}px`, fontStyle: 'bold', color: '#23354a', backgroundColor: '#FFF8E7', padding: { x: 8, y: 3 }, resolution: 2,
       }).setOrigin(0.5).setDepth(50).setAlpha(0);
       this.transient.add(label);
       scene.tweens.add({
-        targets: label, alpha: 1, duration: 120, delay: k * 450, hold: 380, yoyo: true,
+        targets: label, alpha: 1, duration: 120, delay: this.reduced() ? 0 : k * 450, hold: this.reduced() ? 1200 : 380, yoyo: true,
         onComplete: () => { this.transient.delete(label); label.destroy(); },
       });
     });
@@ -144,11 +138,12 @@ export class CountingLayer {
   destroy() {
     this.cancelAll();
     this.tray.destroy();
+    this.guide.destroy();
+    this.prompt.destroy();
   }
 }
 
-/** Plain sky and grass placeholder backdrop (Codex replaces this with the garden carnival). */
+/** Sunny garden backdrop (Codex replaces this with the garden carnival). */
 export function drawCountingPlaceholderBackdrop(scene) {
-  scene.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0xddf4ff).setDepth(0);
-  scene.add.rectangle(GAME_W / 2, GAME_H - 50, GAME_W, 100, 0xbcebd5).setDepth(1);
+  scene.backdrop = drawGraveyardBackdrop(scene);
 }

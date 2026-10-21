@@ -2,7 +2,7 @@ import { PoolService } from '../systems/poolService.js';
 import { FONT } from '../fontStack.js';
 import { GAME_H } from '../../data/defaults.js';
 
-const CONFETTI_COLORS = [0xff9e2c, 0x9dff5c, 0xc77dff, 0xffd166, 0xffffff];
+const CONFETTI_COLORS = [0xf29c88, 0xbcebd5, 0xd9c7f3, 0xf6cf72, 0xffffff];
 
 /** Pooled particle bursts, confetti and floating score text. All limited and reused. */
 export class Effects {
@@ -21,7 +21,7 @@ export class Effects {
     );
     this.texts = new PoolService(
       () => scene.add.text(0, 0, '', {
-        fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#ffffff', stroke: '#0b1b33', strokeThickness: 5, resolution: 2,
+        fontFamily: FONT, fontSize: '30px', fontStyle: 'bold', color: '#ffffff', stroke: '#23354A', strokeThickness: 4, resolution: 2,
       }).setOrigin(0.5).setDepth(60).setVisible(false),
       (o) => o.setVisible(true).setAlpha(1),
       (o) => { o.setVisible(false); scene.tweens.killTweensOf(o); },
@@ -80,7 +80,7 @@ export class Effects {
       this.active++;
       this.scene.tweens.add({
         targets: b, y: y0 + height + 10, x: x + (Math.random() - 0.5) * 120, angle: b.angle + 360, alpha: 0.9,
-        duration: 1400 + Math.random() * 1200, delay: Math.random() * 500, ease: 'Sine.easeIn',
+        duration: 650 + Math.random() * 150, delay: 0, ease: 'Sine.easeIn',
         onComplete: () => { this.active--; this.bits.release(b); },
       });
     }

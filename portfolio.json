@@ -1,0 +1,18 @@
+{
+  "title": "Monster Rush",
+  "tagline": "Kid-friendly math arcade game: solve the sum on a falling monster and zap it before it reaches the defense line.",
+  "category": "games",
+  "stack": ["Phaser 4.2.1", "JavaScript", "Vite", "PWA / Service Worker", "Playwright"],
+  "problem": "Young pupils need fast, friendly arithmetic practice. Number bonds and times tables stick better when each question is a race against something looming closer, not a worksheet.",
+  "solution": "Built a Phaser and Vite arcade game for ages 6-12 with solo, practice and same-device two-player modes, adaptive difficulty and a large touch keypad. No accounts, ads or backend: rules live in pure JavaScript modules, art is generated SVG, and the game installs as an offline PWA.",
+  "highlights": [
+    "Adaptive solo mode tunes number ranges per grade band (ages 6-12) from the player's recent answers.",
+    "Simultaneous two-player split-screen on one device, each player with their own questions, keypad and score race.",
+    "Offline-first PWA - installable and replayable without a connection; settings stored only on the device.",
+    "50 unit tests plus Playwright browser tests; deployed to GitHub Pages on every push."
+  ],
+  "liveUrl": "https://azrinfreeman.github.io/monster-rush/",
+  "liveLabel": "Play Game",
+  "embedType": "web",
+  "mobileOk": true
+}

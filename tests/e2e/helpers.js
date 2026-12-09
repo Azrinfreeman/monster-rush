@@ -4,7 +4,11 @@ import { test as base, expect } from '@playwright/test';
 export const test = base.extend({
   problems: [async ({ page }, use) => {
     const problems = [];
-    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(`[${m.type()}] ${m.text()}`); });
+    // Software-GL (headless CI, no GPU) logs perf-only driver notices; they are not app warnings.
+    const isGlDriverNotice = (text) => /GL Driver Message/.test(text);
+    page.on('console', (m) => {
+      if ((m.type() === 'error' || m.type() === 'warning') && !isGlDriverNotice(m.text())) problems.push(`[${m.type()}] ${m.text()}`);
+    });
     page.on('pageerror', (e) => problems.push(`[pageerror] ${e.message}`));
     page.on('requestfailed', (r) => problems.push(`[requestfailed] ${r.url()}`));
     page.on('response', (r) => { if (r.status() >= 400) problems.push(`[http ${r.status()}] ${r.url()}`); });

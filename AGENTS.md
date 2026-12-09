@@ -12,7 +12,7 @@ details. This file is the short version, tuned to keep sessions cheap.
 - The project map below replaces exploring. Trust it unless a grep proves it wrong.
 
 **Run the cheapest check that proves the change**
-1. Pure rules/math change -> `npm test` (about 0.5 s, 49 tests). Usually enough.
+1. Pure rules/math change -> `npm test` (about 0.5 s, 50 tests). Usually enough.
 2. DOM/Phaser change -> targeted e2e: `npx playwright test -g "<test name>"` (about 5 s each).
 3. Full `npm run test:e2e` (about 1.6 min) and `npm run build` only once, at the end of a task.
 - Trim command output: `... 2>&1 | tail -20`, or `grep -E "ok|x |passed|failed"`. Never dump full logs.

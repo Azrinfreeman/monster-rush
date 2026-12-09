@@ -1,6 +1,6 @@
 /* Offline support: cache-first for same-origin GETs, versioned cache, safe update path.
    Bump CACHE_VERSION on every release so old caches are removed on activate. */
-const CACHE_VERSION = 'mg-v2';
+const CACHE_VERSION = 'mg-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));
